@@ -321,7 +321,7 @@ export function StudioShell({ sampleUrl = '/samples/kr-dashboard.png' }: { sampl
       </header>
       <main className="workspace" inert={!hydrated}>
         <div className="intro">
-          <h1>미리캔버스 없이 10초 컷 · 로그인·워터마크 없는 크몽·스레드 카드</h1>
+          <h1>스크린샷을 바로 홍보 이미지로 · 로그인·워터마크 없이</h1>
           <p>스크린샷을 올리고 제목과 규격을 고른 뒤 저장하세요.</p>
         </div>
 
