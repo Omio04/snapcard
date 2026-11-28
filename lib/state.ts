@@ -7,11 +7,11 @@ export type StudioMode = 'single' | 'slides' | 'compare';
 export type StudioImage = { source: CanvasImageSource; width: number; height: number; name: string };
 
 type Background = { kind: BackgroundKind; colors: string[]; angle: number; overlay: number; recommendation: number };
-type Frame = { kind: FrameKind; tone: 'light' | 'dark'; radius: number; url: string };
+type Frame = { kind: FrameKind; tone: 'light' | 'dark'; radius: number; url: string; fit: 'contain' | 'cover' };
 type Effects = { shadow: number; progressiveBlur: number; tilt: number };
 type Copy = {
   headline: string; subline: string; badge: string; badgeStyle: BadgeStyle;
-  position: 'top' | 'bottom'; align: 'left' | 'center'; color: string; accent: string;
+  position: 'top' | 'bottom'; align: 'left' | 'center'; color: string; accent: string; size: number; autoColor: boolean;
 };
 
 export type DetailSection = {
@@ -37,6 +37,8 @@ export type CompareConfig = {
 };
 
 export type StudioState = {
+  personal: boolean;
+  watermark: boolean;
   mode: StudioMode;
   presetId: PresetId;
   detailWidth: DetailWidth;
@@ -53,6 +55,10 @@ export type StudioState = {
 };
 
 export type StudioAction =
+  | { type: 'replace'; value: StudioState }
+  | { type: 'personal' }
+  | { type: 'watermark'; enabled: boolean }
+  | { type: 'applyStyle'; presetId: PresetId; colors: string[] }
   | { type: 'setMode'; mode: StudioMode }
   | { type: 'selectPreset'; presetId: PresetId }
   | { type: 'selectDetailWidth'; width: DetailWidth }
@@ -111,6 +117,8 @@ export const initialSlides: SlideItem[] = [
 ];
 
 export const initialState: StudioState = {
+  personal: false,
+  watermark: false,
   mode: 'single',
   presetId: 'threads',
   detailWidth: 860,
@@ -126,7 +134,7 @@ export const initialState: StudioState = {
     showArrow: true,
   },
   background: { kind: 'recommended', colors: ['#f9e0c5', '#f0b9a0', '#d77d72'], angle: 135, overlay: 0.14, recommendation: 0 },
-  frame: { kind: 'browser', tone: 'light', radius: 24, url: 'sellerboard.kr/dashboard' },
+  frame: { kind: 'browser', tone: 'light', radius: 24, url: 'sellerboard.kr/dashboard', fit: 'contain' },
   effect: { shadow: 55, progressiveBlur: 40, tilt: 0 },
   copy: {
     headline: '상세페이지 클릭률을 바꾸는\n한 장의 스크린샷',
@@ -136,12 +144,41 @@ export const initialState: StudioState = {
     position: 'top',
     align: 'center',
     color: '#281b24',
-    accent: '#ffe7a8',
+    accent: '#ffe7a8', size: 100, autoColor: true,
   },
 };
 
 export function studioReducer(state: StudioState, action: StudioAction): StudioState {
   switch (action.type) {
+    case 'replace': return action.value;
+    case 'applyStyle': return { ...state, presetId: action.presetId, background: { ...state.background, kind: 'mesh', colors: action.colors }, copy: { ...state.copy, autoColor: true } };
+    case 'watermark': return { ...state, watermark: action.enabled };
+    case 'personal': {
+      if (state.personal) return state;
+      const clear = (value: string, sample?: string) => value === sample ? '' : value;
+      return {
+        ...state,
+        personal: true,
+        frame: { ...state.frame, url: clear(state.frame.url, initialState.frame.url) },
+        copy: { ...state.copy,
+          headline: clear(state.copy.headline, initialState.copy.headline),
+          subline: clear(state.copy.subline, initialState.copy.subline),
+          badge: clear(state.copy.badge, initialState.copy.badge),
+        },
+        compare: { ...state.compare,
+          beforeLabel: clear(state.compare.beforeLabel, initialState.compare.beforeLabel) || '개선 전',
+          afterLabel: clear(state.compare.afterLabel, initialState.compare.afterLabel) || '개선 후',
+        },
+        slides: state.slides.map(slide => {
+          const sample = initialSlides.find(item => item.id === slide.id);
+          return { ...slide, headline: sample ? clear(slide.headline, sample.headline) : '', subline: sample ? clear(slide.subline, sample.subline) : '', badge: sample ? clear(slide.badge, sample.badge) : '' };
+        }),
+        detailSections: state.detailSections.map(section => {
+          const sample = initialDetailSections.find(item => item.id === section.id);
+          return { ...section, title: sample ? clear(section.title, sample.title) : '', caption: sample ? clear(section.caption, sample.caption) : '' };
+        }),
+      };
+    }
     case 'setMode': {
       const nextCompareLayout =
         action.mode === 'compare' && state.presetId === 'detail' ? 'stack' : state.compare.layout;
@@ -180,7 +217,7 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
         caption: '복잡한 엑셀 정리 없이 핵심 지표만 깔끔하게 보여줍니다.',
         sampleKey: 'before',
       };
-      return { ...state, detailSections: [...state.detailSections, newSection] };
+      return { ...state, detailSections: [...state.detailSections, state.personal ? { ...newSection, title: '', caption: '' } : newSection] };
     }
     case 'removeDetailSection': {
       if (state.detailSections.length <= 2) return state;
@@ -204,7 +241,7 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
         badge: `0${num} 추가 슬라이드`,
         sampleKey: 'dashboard',
       };
-      const slides = [...state.slides, nextSlide];
+      const slides = [...state.slides, state.personal ? { ...nextSlide, headline: '', subline: '', badge: '' } : nextSlide];
       return { ...state, slides, activeSlideIndex: slides.length - 1 };
     }
     case 'removeSlide': {

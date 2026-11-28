@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { getResolvedDimensions, renderCard, type SampleImages } from '../../lib/render/renderCard';
 import type { StudioImage, StudioState } from '../../lib/state';
 
@@ -11,6 +11,7 @@ export function CanvasPreview({
   sectionImages,
   slideImages,
   backdrop,
+  logo,
   recommendations,
   fontFamily,
   usingFallback,
@@ -27,6 +28,7 @@ export function CanvasPreview({
   sectionImages: Record<string, StudioImage | null>;
   slideImages: Record<string, StudioImage | null>;
   backdrop: StudioImage | null;
+  logo: StudioImage | null;
   recommendations: string[][];
   fontFamily: string;
   usingFallback: boolean;
@@ -36,13 +38,20 @@ export function CanvasPreview({
   onRemoveSlide: (index: number) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [displayWidth, setDisplayWidth] = useState(0);
+  useEffect(() => {
+    if (!canvas.current) return;
+    const observer = new ResizeObserver(([entry]) => setDisplayWidth(entry.contentRect.width));
+    observer.observe(canvas.current);
+    return () => observer.disconnect();
+  }, []);
   const { width, height } = getResolvedDimensions(state, { samples, image, slideImages });
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       if (canvas.current) {
         renderCard(canvas.current, state, {
-          scale: 0.55,
+          scale: displayWidth ? Math.min(1, displayWidth * (window.devicePixelRatio || 1) / width) : 0.55,
           samples,
           image,
           beforeImage,
@@ -50,6 +59,7 @@ export function CanvasPreview({
           sectionImages,
           slideImages,
           backdrop,
+          logo,
           recommendations,
           fontFamily,
           preview: true,
@@ -58,7 +68,7 @@ export function CanvasPreview({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [state, samples, image, beforeImage, afterImage, sectionImages, slideImages, backdrop, recommendations, fontFamily, guides]);
+  }, [state, samples, image, beforeImage, afterImage, sectionImages, slideImages, backdrop, logo, recommendations, fontFamily, guides, width, displayWidth]);
 
   const previewWidth =
     state.presetId === 'detail' && state.detailLayout === 'multi'
@@ -90,7 +100,7 @@ export function CanvasPreview({
                 onClick={() => onSelectSlide(idx)}
               >
                 <span className="slide-num">{idx + 1}</span>
-                <span className="slide-label">{slide.badge || `슬라이드 ${idx + 1}`}</span>
+                <span className="slide-label">{slide.badge || `슬라이드 ${idx + 1}`}{state.personal && !slideImages[slide.id] ? ' · 예제 남음' : ''}</span>
               </button>
               {state.slides.length > 2 && (
                 <button
@@ -117,7 +127,7 @@ export function CanvasPreview({
           ref={canvas}
           role="img"
           aria-label={`카드 미리보기, 저장 크기 ${width} × ${height} 픽셀`}
-          style={{ width: `min(100%, ${previewWidth}px)`, aspectRatio: `${width} / ${height}` }}
+          style={{ width: `min(100%, ${previewWidth}px)`, aspectRatio: width / height, '--preview-ratio': width / height } as CSSProperties}
         />
       </div>
       {usingFallback && <p className="font-status">시스템 글꼴로 표시 중이에요.</p>}

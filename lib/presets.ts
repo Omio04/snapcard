@@ -29,6 +29,8 @@ export function getDimensions(
   const width = detailWidth;
   const mode = options?.mode ?? 'single';
 
+  if (mode === 'slides') return { width, height: Math.round(width * 1.28) };
+
   // Compare mode in detail preset: compact stacked or side-by-side height
   if (mode === 'compare') {
     const isStack = (options?.compareLayout ?? 'stack') === 'stack';

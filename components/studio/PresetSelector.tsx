@@ -27,25 +27,7 @@ export function PresetSelector({
 }: Props) {
   return (
     <section className="formats" aria-labelledby="format-heading">
-      <div className="mode-block">
-        <h2>제작 모드</h2>
-        <div className="mode-grid" role="group" aria-label="카드 제작 모드">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className="mode-btn"
-              aria-pressed={state.mode === m.id}
-              onClick={() => onModeChange(m.id)}
-            >
-              <strong>{m.label}</strong>
-              <span>{m.desc}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <h2 id="format-heading" style={{ marginTop: 16 }}>이미지 규격</h2>
+      <h2 id="format-heading">이미지 규격</h2>
       <div className="format-grid" role="group" aria-label="플랫폼 프리셋">
         {PRESETS.map((preset) => {
           const dims = getDimensions(preset.id, state.detailWidth, {
@@ -75,6 +57,24 @@ export function PresetSelector({
           );
         })}
       </div>
+
+      <details className="mode-block">
+        <summary>제작 모드 · {MODES.find(mode => mode.id === state.mode)?.label}</summary>
+        <div className="mode-grid" role="group" aria-label="카드 제작 모드">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className="mode-btn"
+              aria-pressed={state.mode === m.id}
+              onClick={() => onModeChange(m.id)}
+            >
+              <strong>{m.label}</strong>
+              <span>{m.desc}</span>
+            </button>
+          ))}
+        </div>
+      </details>
 
       {state.presetId === 'detail' && (
         <>
@@ -161,10 +161,10 @@ export function PresetSelector({
                     }
                   />
                   <label className="section-file">
-                    <span>{sectionImageNames[sec.id] || '이 섹션 스크린샷 바꾸기'}</span>
+                    <span>{sectionImageNames[sec.id] || (state.personal ? '예제 남음 · 스크린샷 선택' : '이 섹션 스크린샷 바꾸기')}</span>
                     <input
                       type="file"
-                      accept="image/*,.heic,.heif"
+                      accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) onUploadSectionImage(sec.id, file);

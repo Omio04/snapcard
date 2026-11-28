@@ -38,13 +38,17 @@ export function FeedbackDrawer({
     setBusy(true);
     setError('');
     try {
-      await submitPrivateFeedback({
+      const result = await submitPrivateFeedback({
         category,
         rating,
         message: message.trim(),
         contact: contact.trim() || undefined,
         context,
       });
+      if (!result.ok) {
+        setError(result.savedLocally ? '제작자에게 전달되지 않았어요. 이 브라우저에 의견을 보관했어요.' : '의견을 전송하거나 보관하지 못했어요.');
+        return;
+      }
       setDone(true);
       setMessage('');
       setContact('');
@@ -62,7 +66,7 @@ export function FeedbackDrawer({
         <div className="modal-head">
           <div>
             <h2 id="feedback-title">비공개 문의함 · 피드백</h2>
-            <p>외부에 공개되지 않고 제작자에게만 바로 전달됩니다.</p>
+            <p>보내기를 누르면 의견과 선택한 연락처가 설정된 피드백 수신처로 전송됩니다.</p>
           </div>
           <button type="button" className="icon-close" aria-label="닫기" onClick={onClose}>×</button>
         </div>

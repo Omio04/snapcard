@@ -310,3 +310,35 @@ canvas { display: block; max-width: 100%; height: auto; border-radius: 3px; box-
   .compare-uploads { grid-template-columns: minmax(0, 1fr); }
   .export-counter { display: none; }
 }
+
+.quick-edit, .mark-editor, .advanced-edit {
+  display: grid; gap: 10px; padding: 13px;
+  background: #fffdfa; border: 1px solid #e5dfd6; border-radius: 12px;
+}
+.quick-edit fieldset { border: 0; padding: 0; margin: 0; }
+.quick-edit label, .mark-editor label { display: block; font-weight: 600; }
+.quick-edit input:not([type="checkbox"]), .mark-editor select {
+  max-width: 100%; min-height: 36px; padding: 5px; border: 1px solid #dfd4ca; border-radius: 7px;
+}
+.quick-edit input:not([type]), .quick-edit input[type="file"] { display: block; width: 100%; }
+.quick-edit button, .mark-editor button {
+  min-height: 40px; padding: 6px 10px; border: 1px solid #d9c5b9;
+  border-radius: 8px; background: #fff; color: #5c3a32;
+}
+.quick-edit button:disabled, .mark-editor button:disabled { opacity: .5; }
+.advanced-edit summary { cursor: pointer; padding: 6px 0; font-weight: 700; }
+.advanced-edit .quick-edit { margin-top: 10px; }
+.mark-editor canvas { width: 100%; touch-action: none; }
+@media (max-width: 767px) {
+  .topbar-inner { padding-block: 6px; }
+  .topbar-actions { gap: 3px; }
+  .topbar-actions button { font-size: 12px; padding: 4px 8px; min-width: 0; }
+  .preview-column { display: contents; }
+  .editor > .preview { position: sticky; top: var(--bar-height, 58px); z-index: 1; }
+  .preview-header { min-height: 33px; }
+  .stage { min-height: 0; padding: 6px; }
+  .stage canvas { max-width: min(100%, calc(24svh * var(--preview-ratio, 1))); }
+  .control-nav { position: static; }
+}
+.mode-block { margin-top: 12px; }
+.mode-block summary { cursor: pointer; margin-bottom: 9px; font-size: 13px; font-weight: 700; }

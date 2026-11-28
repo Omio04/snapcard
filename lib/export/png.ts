@@ -9,6 +9,7 @@ type ExportImages = {
   sectionImages: Record<string, StudioImage | null>;
   slideImages: Record<string, StudioImage | null>;
   backdrop: StudioImage | null;
+  logo?: StudioImage | null;
   recommendations: string[][];
   fontFamily?: string;
 };
@@ -44,6 +45,14 @@ async function renderToPngBlob(
       else reject(new Error('PNG를 생성하지 못했습니다.'));
     }, 'image/png');
   });
+}
+
+export function copyPng(state: StudioState, samples: SampleImages, images: ExportImages) {
+  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+    throw new Error('이 브라우저에서는 이미지 복사를 지원하지 않아요. PNG 저장을 이용해 주세요.');
+  }
+  const png = renderToPngBlob(state, samples, images, state.activeSlideIndex);
+  return navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
 }
 
 export async function savePng(

@@ -3,7 +3,9 @@ export type TelemetryEventName =
   | 'zip_export'
   | 'mode_change'
   | 'preset_change'
-  | 'feedback_submit';
+  | 'feedback_submit'
+  | 'sample_export'
+  | 'user_export';
 
 export type LocalStats = {
   totalExports: number;
@@ -11,6 +13,8 @@ export type LocalStats = {
   zipExports: number;
   feedbackCount: number;
   lastExportAt?: string;
+  sampleExports?: number;
+  userExports?: number;
 };
 
 export type FeedbackPayload = {
@@ -53,6 +57,8 @@ export function readLocalStats(): LocalStats {
       zipExports: Number(parsed.zipExports) || 0,
       feedbackCount: Number(parsed.feedbackCount) || 0,
       lastExportAt: parsed.lastExportAt,
+      sampleExports: Number(parsed.sampleExports) || 0,
+      userExports: Number(parsed.userExports) || 0,
     };
   } catch {
     return defaultStats;
@@ -91,7 +97,14 @@ export async function trackEvent(
 ): Promise<LocalStats> {
   const current = readLocalStats();
   const next: LocalStats = { ...current };
-  if (event === 'png_export') {
+  if (event === 'sample_export' || event === 'user_export') {
+    const key = event === 'sample_export' ? 'sampleExports' : 'userExports';
+    next[key] = (next[key] ?? 0) + 1;
+    next.totalExports += 1;
+    if (meta?.format === 'png') next.pngExports += 1;
+    if (meta?.format === 'zip') next.zipExports += 1;
+    next.lastExportAt = new Date().toISOString();
+  } else if (event === 'png_export') {
     next.totalExports += 1;
     next.pngExports += 1;
     next.lastExportAt = new Date().toISOString();
@@ -133,24 +146,20 @@ export async function trackEvent(
 export async function submitPrivateFeedback(
   payload: FeedbackPayload,
 ): Promise<{ ok: boolean; savedLocally: boolean }> {
+  let savedLocally = false;
   try {
     const raw = window.localStorage.getItem(FEEDBACK_KEY);
     const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-    list.push({ ...payload, ts: new Date().toISOString() });
+    const { contact: _contact, ...local } = payload;
+    list.push({ ...local, ts: new Date().toISOString() });
     window.localStorage.setItem(FEEDBACK_KEY, JSON.stringify(list.slice(-30)));
+    savedLocally = true;
   } catch {
     // Ignore storage error
   }
 
-  await trackEvent('feedback_submit', {
-    category: payload.category,
-    rating: payload.rating,
-    presetId: payload.context.presetId,
-    mode: payload.context.mode,
-  });
-
   if (!FEEDBACK_ENDPOINT) {
-    return { ok: true, savedLocally: true };
+    return { ok: false, savedLocally };
   }
 
   try {
@@ -159,8 +168,12 @@ export async function submitPrivateFeedback(
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload),
     });
-    return { ok: res.ok, savedLocally: true };
+    if (res.ok) {
+      await trackEvent('feedback_submit', { category: payload.category, rating: payload.rating,
+        presetId: payload.context.presetId, mode: payload.context.mode });
+    }
+    return { ok: res.ok, savedLocally };
   } catch {
-    return { ok: false, savedLocally: true };
+    return { ok: false, savedLocally };
   }
 }

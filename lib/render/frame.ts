@@ -27,7 +27,19 @@ export function drawFrame(
   context.clip(roundedBox(x+edge,y+bar+edge,width-edge*2,height-bar-edge*2,phone ? Math.max(0,radius-edge) : 0));
   context.fillStyle = dark ? '#30313b' : '#ede6df';
   context.fillRect(x+edge,y+bar+edge,width-edge*2,height-bar-edge*2);
-  if (image) drawCover(context,image,x+edge,y+bar+edge,width-edge*2,height-bar-edge*2);
+  if (image) {
+    const left = x + edge;
+    const top = y + bar + edge;
+    const sw = width - edge * 2;
+    const sh = height - bar - edge * 2;
+    if (frame.fit === 'cover') drawCover(context, image, left, top, sw, sh);
+    else {
+      const factor = Math.min(sw / image.width, sh / image.height);
+      const w = image.width * factor;
+      const h = image.height * factor;
+      context.drawImage(image.source, left + (sw - w) / 2, top + (sh - h) / 2, w, h);
+    }
+  }
   context.restore();
 
   if (browser) {

@@ -4,7 +4,7 @@ import { getDimensions } from '../presets';
 import type { StudioImage, StudioState } from '../state';
 import { drawBackground } from './background';
 import { drawProgressiveBlur } from './blur';
-import { planCopy } from './copy';
+import { inkOn, planCopy } from './copy';
 import { drawFrame, roundedBox } from './frame';
 import { drawShadow } from './shadow';
 import { fitText } from './text';
@@ -25,6 +25,7 @@ export type RenderOptions = {
   slideImages?: Record<string, StudioImage | null>;
   slideIndex?: number;
   backdrop?: StudioImage | null;
+  logo?: StudioImage | null;
   recommendations?: string[][];
   preview?: boolean;
   guides?: boolean;
@@ -143,7 +144,7 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
       ? options.slideImages?.[activeSlide.id] ?? resolveSample(options.samples, activeSlide.sampleKey)
       : options.image ?? resolveSample(options.samples, 'dashboard');
 
-  const recommendations = options.recommendations ?? recommendColors(primaryImage);
+  const recommendations = options.slideIndex !== undefined ? recommendColors(primaryImage) : options.recommendations ?? recommendColors(primaryImage);
   drawBackground(
     context,
     width,
@@ -157,7 +158,7 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
   const inset = width * 0.083;
   const fontFamily = options.fontFamily ?? systemCardFont;
 
-  const activeCopy =
+  const draftCopy =
     state.mode === 'slides' && activeSlide
       ? {
           ...state.copy,
@@ -167,6 +168,13 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
         }
       : state.copy;
 
+  const activeCopy = { ...draftCopy };
+  if (activeCopy.autoColor) {
+    const isDetailStrip = state.mode === 'single' && state.presetId === 'detail' && state.detailLayout === 'multi';
+    const y = isDetailStrip || activeCopy.position === 'top' ? .1 : .9;
+    const pixel = context.getImageData(Math.floor(pixelWidth / 2), Math.floor(pixelHeight * y), 1, 1).data;
+    activeCopy.color = inkOn('#' + Array.from(pixel.slice(0, 3), n => n.toString(16).padStart(2, '0')).join(''));
+  }
   const text = planCopy(context, activeCopy, width, inset, fontFamily);
   const copyTop = activeCopy.position === 'top';
   const roomForCopy = text.height ? text.height + width * 0.032 : 0;
@@ -375,6 +383,28 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
       context.fillText(label, px + pw / 2, py + pillH / 2 + 1);
       context.restore();
     }
+  }
+
+  if (state.watermark || options.logo) {
+    context.save();
+    const mark = options.logo;
+    const h = width * .037;
+    const x = width * .018;
+    const y = height - h - x;
+    if (mark) {
+      const factor = Math.min(h / mark.height, width * .15 / mark.width);
+      context.drawImage(mark.source, x, y, mark.width * factor, mark.height * factor);
+    }
+    if (state.watermark) {
+      context.font = '600 ' + (width * .017) + 'px ' + fontFamily;
+      context.textBaseline = 'middle';
+      const left = mark ? x + width * .16 : x;
+      context.fillStyle = 'rgba(25,20,22,.78)';
+      context.fill(roundedBox(left, y, width * .085, h, h * .3));
+      context.fillStyle = '#fff';
+      context.fillText('스냅카드', left + width * .012, y + h / 2);
+    }
+    context.restore();
   }
 
   if (options.preview && options.guides) {

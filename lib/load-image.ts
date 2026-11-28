@@ -25,11 +25,11 @@ async function decode(file: File) {
   }
 }
 
-export async function loadImage(file: File): Promise<LocalImage> {
+export async function loadImage(file: File, prepared = false): Promise<LocalImage> {
   if (/\.hei[cf]$/i.test(file.name) || /^image\/hei[cf](?:-sequence)?$/i.test(file.type)) {
     throw new Error('아이폰 HEIC·HEIF는 JPG 또는 PNG로 변환해 올려 주세요.');
   }
-  if (file.size > maxBytes) throw new Error('10MB 이하의 이미지를 선택해 주세요.');
+  if (!prepared && file.size > maxBytes) throw new Error('10MB 이하의 이미지를 선택해 주세요.');
   if (!/^image\/(jpeg|png|webp|gif|bmp|avif|x-png)$/i.test(file.type) &&
       !(file.type === '' && /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(file.name))) {
     throw new Error('JPG, PNG 또는 WebP 같은 사진 파일을 올려 주세요.');

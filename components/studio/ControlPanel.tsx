@@ -89,7 +89,7 @@ export function ControlPanel({ state, dispatch, recommendations, backdropName, o
                   배경 이미지{backdropName ? <span className="filename">{backdropName}</span> : null}
                   <input
                     type="file"
-                    accept="image/*,.heic,.heif"
+                    accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif"
                     onChange={(event) => {
                       const file = event.target.files?.[0];
                       if (file) onBackdrop(file);
@@ -109,6 +109,12 @@ export function ControlPanel({ state, dispatch, recommendations, backdropName, o
               프레임 종류
               <select value={frame.kind} onChange={(event) => dispatch({ type: 'frame', patch: { kind: event.target.value as FrameKind } })}>
                 {frames.map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
+              </select>
+            </label>
+            <label>스크린샷 맞춤
+              <select value={frame.fit} onChange={(event) => dispatch({ type: 'frame', patch: { fit: event.target.value as typeof frame.fit } })}>
+                <option value="contain">전체 보기</option>
+                <option value="cover">꽉 채우기</option>
               </select>
             </label>
             {frame.kind !== 'none' && (
@@ -155,6 +161,10 @@ export function ControlPanel({ state, dispatch, recommendations, backdropName, o
 
         {active === 'copy' && (
           <>
+            <Slider label="제목 크기" value={copy.size} min={45} max={145} suffix="%" onChange={(size) => dispatch({ type: 'copy', patch: { size } })} />
+            <label className="check-control">
+              <input type="checkbox" checked={copy.autoColor} onChange={(event) => dispatch({ type: 'copy', patch: { autoColor: event.target.checked } })} /> 배경에 맞춰 글자 색 자동 조정
+            </label>
             {isSlides && (
               <div className="slide-editing-banner">
                 현재 <strong>슬라이드 {state.activeSlideIndex + 1}</strong>의 문구를 편집 중이에요

@@ -2,7 +2,7 @@ import type { StudioState } from '../state';
 import { roundedBox } from './frame';
 import { fitText, wrapHeadline } from './text';
 
-function inkOn(hex: string) {
+export function inkOn(hex: string) {
   const [r,g,b] = [1,3,5].map(offset=>{
     const s = parseInt(hex.slice(offset,offset+2),16)/255;
     return s <= .04045 ? s/12.92 : ((s+.055)/1.055)**2.4;
@@ -45,7 +45,7 @@ function drawBadge(
 }
 
 export function planCopy(context: CanvasRenderingContext2D, copy: StudioState['copy'], width: number, inset: number, fontFamily: string) {
-  const titleSize = width*.065;
+  const titleSize = width * .065 * copy.size / 100;
   const subtitleSize = width*.030;
   const badgeSize = width*.024;
   const maxWidth = width-inset*2;
