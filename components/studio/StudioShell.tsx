@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { fontFallbackMs, loadCardFont, pretendardCardFont, systemCardFont } from '../../lib/card-font';
 import { recommendColors } from '../../lib/colors/extract';
 import { savePng } from '../../lib/export/png';
 import { loadImage, type LocalImage } from '../../lib/load-image';
@@ -46,8 +47,8 @@ function useLocalImage() {
 export function StudioShell({ sampleUrl = '/samples/daybook.png' }: { sampleUrl?: string }) {
   const [state, dispatch] = useReducer(studioReducer, initialState);
   const [sample, setSample] = useState<HTMLImageElement | null>(null);
-  const [fontReady, setFontReady] = useState(false);
-  const [fontFailed, setFontFailed] = useState(false);
+  const [fontStatus, setFontStatus] = useState<'loading' | 'fallback' | 'ready'>('loading');
+  const fontFamily = fontStatus === 'ready' ? pretendardCardFont : systemCardFont;
   const [guides,setGuides] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -64,18 +65,16 @@ export function StudioShell({ sampleUrl = '/samples/daybook.png' }: { sampleUrl?
 
   useEffect(()=>{
     let mounted = true;
-    async function ready() {
-      try {
-        const loaded = await document.fonts.load('700 48px "Pretendard Variable"', '스냅카드');
-        await document.fonts.ready;
-        if (!loaded.length) throw new Error('폰트를 불러오지 못했어요.');
-        if (mounted) setFontReady(true);
-      } catch {
-        if (mounted) setFontFailed(true);
-      }
-    }
-    void ready();
-    return ()=>{ mounted = false; };
+    const timeout = window.setTimeout(()=>setFontStatus('fallback'),fontFallbackMs);
+    // 타임아웃은 화면 상태만 바꿉니다. 늦게 도착한 글꼴도 적용합니다.
+    void loadCardFont().then(
+      ()=>{ if (mounted) setFontStatus('ready'); },
+      ()=>{ if (mounted) setFontStatus('fallback'); },
+    ).finally(()=>window.clearTimeout(timeout));
+    return ()=>{
+      mounted = false;
+      window.clearTimeout(timeout);
+    };
   },[]);
 
   useEffect(()=>{
@@ -95,14 +94,14 @@ export function StudioShell({ sampleUrl = '/samples/daybook.png' }: { sampleUrl?
   const recommendations = useMemo(()=>recommendColors(image ?? (sample ? {
     source:sample, width:sample.naturalWidth, height:sample.naturalHeight, name:'',
   } : null)),[sample,image]);
-  const ready = fontReady && Boolean(sample || image) && !opening && !openingBackdrop;
+  const ready = Boolean(sample || image) && !opening && !openingBackdrop;
 
   async function handleSave() {
     if (!ready || saving) return;
     setSaving(true);
     setMessage('');
     try {
-      await savePng(state, sample, { image, backdrop, recommendations });
+      await savePng(state, sample, { image, backdrop, recommendations, fontFamily });
       setMessage('PNG 다운로드를 시작했습니다.');
     } catch {
       setMessage('PNG를 만들지 못했어요. 다시 시도해 주세요.');
@@ -130,7 +129,7 @@ export function StudioShell({ sampleUrl = '/samples/daybook.png' }: { sampleUrl?
               onReset={()=>{resetImage();setMessage('');}} />
             <p className="status" role="status">{openingBackdrop ? '배경 이미지를 여는 중…' : message}</p>
             <CanvasPreview state={state} sample={sample} image={image} backdrop={backdrop}
-              recommendations={recommendations} fontReady={fontReady} fontFailed={fontFailed} guides={guides} />
+              recommendations={recommendations} fontFamily={fontFamily} usingFallback={fontStatus === 'fallback'} guides={guides} />
           </div>
           <div className="settings-column">
             <PresetSelector state={state} dispatch={dispatch} />

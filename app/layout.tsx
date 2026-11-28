@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import 'pretendard/dist/web/variable/pretendardvariable.css';
 import './studio.css';
 
 export const metadata: Metadata = {

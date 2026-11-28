@@ -2,7 +2,7 @@ import { renderCard } from '../render/renderCard';
 import type { StudioImage, StudioState } from '../state';
 
 export async function savePng(state: StudioState, sample: HTMLImageElement | null, images?: {
-  image: StudioImage | null; backdrop: StudioImage | null; recommendations: string[][];
+  image: StudioImage | null; backdrop: StudioImage | null; recommendations: string[][]; fontFamily?: string;
 }) {
   const canvas = document.createElement('canvas');
   renderCard(canvas, state, { scale: 1, sample, ...images });

@@ -1,3 +1,4 @@
+import { systemCardFont } from '../card-font';
 import { recommendColors } from '../colors/extract';
 import { getDimensions } from '../presets';
 import type { StudioImage, StudioState } from '../state';
@@ -15,6 +16,7 @@ type RenderOptions = {
   recommendations?: string[][];
   preview?: boolean;
   guides?: boolean;
+  fontFamily?: string;
 };
 
 export function renderCard(canvas: HTMLCanvasElement, state: StudioState, options: RenderOptions) {
@@ -36,7 +38,8 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
   drawProgressiveBlur(context,state.effect.progressiveBlur);
 
   const inset = width*.083;
-  const text = planCopy(context,state.copy,width,inset);
+  const fontFamily = options.fontFamily ?? systemCardFont;
+  const text = planCopy(context,state.copy,width,inset,fontFamily);
   const copyTop = state.copy.position === 'top';
   const roomForCopy = text.height ? text.height+width*.027 : 0;
   const marginY = Math.min(inset,height*.083);
@@ -57,7 +60,7 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
   context.save();
   context.translate(centerX,centerY);
   context.rotate(rotation);
-  drawFrame(context,frameWidth,frameHeight,state.frame,radius,image);
+  drawFrame(context,frameWidth,frameHeight,state.frame,radius,image,fontFamily);
   context.restore();
   text.draw(copyTop ? marginY : height-marginY-text.height);
 

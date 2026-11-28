@@ -2,7 +2,6 @@ import type { StudioImage, StudioState } from '../state';
 import { drawCover } from './background';
 
 export type Box = { x: number; y: number; width: number; height: number };
-export const fontFamily = '"Pretendard Variable", Pretendard, sans-serif';
 
 export function roundedBox(x: number, y: number, width: number, height: number, radius: number) {
   const path = new Path2D();
@@ -12,7 +11,7 @@ export function roundedBox(x: number, y: number, width: number, height: number, 
 
 export function drawFrame(
   context: CanvasRenderingContext2D, width: number, height: number,
-  frame: StudioState['frame'], radius: number, image: StudioImage | null,
+  frame: StudioState['frame'], radius: number, image: StudioImage | null, fontFamily: string,
 ) {
   const x = -width/2, y = -height/2;
   const dark = frame.tone === 'dark';

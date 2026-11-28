@@ -133,7 +133,7 @@ canvas { display: block; max-width: 100%; height: auto; border-radius: 3px; box-
 }
 .secondary-button:hover { background: #fff2eb; }
 .preview-column .status { margin: 3px 0; padding-inline: 3px; }
-.canvas-loading { margin: 0; padding: 15px; color: #654b40; font-size: 14px; text-align: center; }
+.font-status { margin: 0; padding: 3px 17px 12px; color: #654b40; font-size: 12px; }
 .controls { border: 1px solid #e5dfd6; border-radius: 15px; background: #fffdfa; min-width: 0; }
 .control-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; padding: 7px; border-bottom: 1px solid #e5dfd6; }
 .control-nav button {

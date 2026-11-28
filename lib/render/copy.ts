@@ -1,5 +1,5 @@
 import type { StudioState } from '../state';
-import { fontFamily, roundedBox } from './frame';
+import { roundedBox } from './frame';
 import { fitText, wrapHeadline } from './text';
 
 function inkOn(hex: string) {
@@ -44,7 +44,7 @@ function drawBadge(
     mid-(copy.badgeStyle === 'bubble' ? height*.055 : 0));
 }
 
-export function planCopy(context: CanvasRenderingContext2D, copy: StudioState['copy'], width: number, inset: number) {
+export function planCopy(context: CanvasRenderingContext2D, copy: StudioState['copy'], width: number, inset: number, fontFamily: string) {
   const titleSize = width*.065;
   const subtitleSize = width*.030;
   const badgeSize = width*.024;
