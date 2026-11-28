@@ -193,9 +193,16 @@ export function ControlPanel({ state, dispatch, recommendations, backdropName, o
                     화살표 표시
                   </label>
                 </div>
+                <label>
+                  기본 라벨 언어
+                  <select value={compare.language} onChange={e => dispatch({ type: 'compare', patch: { language: e.target.value === 'en' ? 'en' : 'ko' } })}>
+                    <option value="ko">한국어</option>
+                    <option value="en">English</option>
+                  </select>
+                </label>
                 <div className="two-fields">
                   <label>
-                    Before 라벨
+                    개선 전 라벨
                     <input
                       value={compare.beforeLabel}
                       maxLength={24}
@@ -203,7 +210,7 @@ export function ControlPanel({ state, dispatch, recommendations, backdropName, o
                     />
                   </label>
                   <label>
-                    After 라벨
+                    개선 후 라벨
                     <input
                       value={compare.afterLabel}
                       maxLength={24}

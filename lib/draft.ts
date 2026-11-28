@@ -5,7 +5,7 @@ const key = 'snapcard-draft-v2';
 export function readDraft(): StudioState {
   try {
     const draft = JSON.parse(localStorage.getItem(key) ?? 'null') as StudioState | null;
-    return draft ? { ...initialState, ...draft, frame: { ...initialState.frame, ...draft.frame }, copy: { ...initialState.copy, ...draft.copy } } : initialState;
+    return draft ? { ...initialState, ...draft, compare: { ...initialState.compare, ...draft.compare }, frame: { ...initialState.frame, ...draft.frame }, copy: { ...initialState.copy, ...draft.copy } } : initialState;
   } catch {
     return initialState;
   }

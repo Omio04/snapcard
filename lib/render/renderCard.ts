@@ -69,13 +69,15 @@ function drawPillTag(
   fontFamily: string,
   bgColor: string,
   textColor: string,
+  maxWidth: number,
 ) {
   if (!text.trim()) return;
   context.save();
   context.font = `700 ${fontSize}px ${fontFamily}`;
   const padX = fontSize * 0.9;
   const height = fontSize * 1.95;
-  const textW = context.measureText(text).width;
+  const label = fitText(context, text.trim(), maxWidth - padX * 2);
+  const textW = context.measureText(label).width;
   const width = textW + padX * 2;
   const x = centerX - width / 2;
   context.fillStyle = bgColor;
@@ -83,8 +85,26 @@ function drawPillTag(
   context.fillStyle = textColor;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillText(text, centerX, y + height / 2 + fontSize * 0.04);
+  context.fillText(label, centerX, y + height / 2);
   context.restore();
+}
+
+function getFrameSize(
+  frame: StudioState['frame']['kind'],
+  image: StudioImage | null,
+  maxW: number,
+  maxH: number,
+  rotation: number,
+) {
+  const ratio = frame === 'phone'
+    ? 0.5
+    : Math.min(2.4, Math.max(0.45, image ? image.width / image.height : 1.6));
+  const outerRatio = frame === 'browser' ? 1 / (1 / ratio + 0.067) : ratio;
+  const cos = Math.cos(rotation);
+  const sin = Math.abs(Math.sin(rotation));
+  const frameHeight = Math.min(maxW / (outerRatio * cos + sin), maxH / (cos + outerRatio * sin));
+  const frameWidth = frameHeight * outerRatio;
+  return { width: frameWidth, height: frameHeight };
 }
 
 function drawFramedImage(
@@ -100,14 +120,7 @@ function drawFramedImage(
   canvasWidth: number,
   rotation: number,
 ) {
-  const ratio = state.frame.kind === 'phone'
-    ? 0.5
-    : Math.min(2.4, Math.max(0.45, image ? image.width / image.height : 1.6));
-  const outerRatio = state.frame.kind === 'browser' ? 1 / (1 / ratio + 0.067) : ratio;
-  const cos = Math.cos(rotation);
-  const sin = Math.abs(Math.sin(rotation));
-  const frameHeight = Math.min(maxW / (outerRatio * cos + sin), maxH / (cos + outerRatio * sin));
-  const frameWidth = frameHeight * outerRatio;
+  const { width: frameWidth, height: frameHeight } = getFrameSize(state.frame.kind, image, maxW, maxH, rotation);
   const radius = state.frame.radius * canvasWidth / 1080;
   const frame = {
     x: cx - frameWidth / 2,
@@ -246,104 +259,58 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
       );
     });
   } else if (state.mode === 'compare') {
-    // 2) Before / After 2-image comparison layout
-    const slotTop = marginY + (copyTop ? roomForCopy : 0);
-    const slotHeight = Math.max(120, height - marginY * 2 - roomForCopy);
-    const beforeImg = options.beforeImage ?? resolveSample(options.samples, 'before');
-    const afterImg = options.afterImage ?? resolveSample(options.samples, 'after');
-    const isStack = state.compare.layout === 'stack';
-    const pillFontSize = Math.max(14, width * 0.022);
-    const pillHeight = pillFontSize * 1.95;
-    const pillGap = width * 0.016;
+    const hasHeadline = text.height > 0;
+    const entries = [
+      { image: options.beforeImage ?? resolveSample(options.samples, 'before'), label: state.compare.beforeLabel, color: 'rgba(37, 32, 29, 0.88)' },
+      { image: options.afterImage ?? resolveSample(options.samples, 'after'), label: state.compare.afterLabel, color: '#a83f2b' },
+    ];
+    const stacked = state.compare.layout === 'stack';
+    const labelSize = Math.max(14, width * 0.027);
+    const labelHeight = labelSize * 1.95;
+    const labelGap = width * 0.013;
+    const labelSpace = labelHeight + labelGap;
+    const arrowRadius = width * 0.022;
+    const pairGap = width * (state.compare.showArrow ? 0.064 : 0.038);
+    const captionGap = hasHeadline ? width * 0.026 : 0;
+    const maxContentHeight = height - 2 * marginY - text.height - captionGap;
+    const columnWidth = stacked ? width - inset * 2 : (width - inset * 2 - pairGap) / 2;
+    const maxFrameHeight = Math.max(1, stacked
+      ? (maxContentHeight - pairGap) / 2 - labelSpace
+      : maxContentHeight - labelSpace);
+    const frames = entries.map(({ image }) => getFrameSize(state.frame.kind, image, columnWidth, maxFrameHeight, 0));
+    const pairHeight = stacked
+      ? frames[0].height + frames[1].height + 2 * labelSpace + pairGap
+      : Math.max(frames[0].height, frames[1].height) + labelSpace;
+    const groupY = (height - pairHeight - text.height - captionGap) / 2;
+    const pairY = groupY + (copyTop ? text.height + captionGap : 0);
 
-    if (isStack) {
-      const gap = width * 0.055;
-      const itemH = (slotHeight - gap) / 2;
-      const topSlotY = slotTop;
-      const botSlotY = slotTop + itemH + gap;
-
-      drawPillTag(context, state.compare.beforeLabel, width / 2, topSlotY, pillFontSize, fontFamily, 'rgba(37, 32, 29, 0.82)', '#ffffff');
-      drawFramedImage(
-        context,
-        width / 2,
-        topSlotY + pillHeight + pillGap + (itemH - pillHeight - pillGap) / 2,
-        width - inset * 2,
-        Math.max(80, itemH - pillHeight - pillGap),
-        state,
-        beforeImg,
-        fontFamily,
-        scale,
-        width,
-        0,
-      );
-
-      drawPillTag(context, state.compare.afterLabel, width / 2, botSlotY, pillFontSize, fontFamily, '#a83f2b', '#ffffff');
-      drawFramedImage(
-        context,
-        width / 2,
-        botSlotY + pillHeight + pillGap + (itemH - pillHeight - pillGap) / 2,
-        width - inset * 2,
-        Math.max(80, itemH - pillHeight - pillGap),
-        state,
-        afterImg,
-        fontFamily,
-        scale,
-        width,
-        0,
-      );
-
-      if (state.compare.showArrow) {
-        const badgeR = width * 0.032;
-        const midY = topSlotY + itemH + gap / 2;
-        context.save();
-        context.fillStyle = '#fffdfa';
-        context.shadowColor = 'rgba(37, 32, 29, 0.18)';
-        context.shadowBlur = 14;
-        context.beginPath();
-        context.arc(width / 2, midY, badgeR, 0, Math.PI * 2);
-        context.fill();
-        context.shadowBlur = 0;
-        context.fillStyle = '#a83f2b';
-        context.font = `700 ${badgeR * 1.1}px ${fontFamily}`;
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.fillText('↓', width / 2, midY + 1);
-        context.restore();
-      }
-    } else {
-      const gap = width * 0.04;
-      const colW = (width - inset * 2 - gap) / 2;
-      const leftCx = inset + colW / 2;
-      const rightCx = inset + colW + gap + colW / 2;
-      const frameMaxH = Math.max(80, slotHeight - pillHeight - pillGap);
-      const frameCy = slotTop + pillHeight + pillGap + frameMaxH / 2;
-
-      drawPillTag(context, state.compare.beforeLabel, leftCx, slotTop, pillFontSize, fontFamily, 'rgba(37, 32, 29, 0.82)', '#ffffff');
-      drawFramedImage(context, leftCx, frameCy, colW, frameMaxH, state, beforeImg, fontFamily, scale, width, 0);
-
-      drawPillTag(context, state.compare.afterLabel, rightCx, slotTop, pillFontSize, fontFamily, '#a83f2b', '#ffffff');
-      drawFramedImage(context, rightCx, frameCy, colW, frameMaxH, state, afterImg, fontFamily, scale, width, 0);
-
-      if (state.compare.showArrow) {
-        const badgeR = width * 0.026;
-        context.save();
-        context.fillStyle = '#fffdfa';
-        context.shadowColor = 'rgba(37, 32, 29, 0.18)';
-        context.shadowBlur = 14;
-        context.beginPath();
-        context.arc(width / 2, frameCy, badgeR, 0, Math.PI * 2);
-        context.fill();
-        context.shadowBlur = 0;
-        context.fillStyle = '#a83f2b';
-        context.font = `700 ${badgeR * 1.1}px ${fontFamily}`;
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.fillText('→', width / 2, frameCy + 1);
-        context.restore();
-      }
+    for (const [index, entry] of entries.entries()) {
+      const frame = frames[index];
+      const x = stacked ? width / 2 : inset + columnWidth / 2 + index * (columnWidth + pairGap);
+      const top = stacked ? pairY + (index ? frames[0].height + labelSpace + pairGap : 0) : pairY;
+      drawFramedImage(context, x, top + labelSpace + frame.height / 2, frame.width, frame.height,
+        state, entry.image, fontFamily, scale, width, 0);
+      drawPillTag(context, entry.label, x, top, labelSize, fontFamily, entry.color, '#fff', columnWidth);
     }
 
-    text.draw(copyTop ? marginY : height - marginY - text.height);
+    if (state.compare.showArrow) {
+      const y = stacked
+        ? pairY + labelSpace + frames[0].height + pairGap / 2
+        : pairY + labelSpace + (pairHeight - labelSpace) / 2;
+      context.save();
+      context.fillStyle = '#fffdfa';
+      context.beginPath();
+      context.arc(width / 2, y, arrowRadius, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = '#a83f2b';
+      context.font = '700 ' + arrowRadius * 1.1 + 'px ' + fontFamily;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(stacked ? '↓' : '→', width / 2, y);
+      context.restore();
+    }
+
+    text.draw(copyTop ? groupY : pairY + pairHeight + captionGap);
   } else {
     // 3) Single card or Slides mode (individual slide)
     const slotTop = marginY + (copyTop ? roomForCopy : 0);

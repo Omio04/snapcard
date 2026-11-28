@@ -29,7 +29,13 @@ export type SlideItem = {
   sampleKey: 'dashboard' | 'before' | 'after';
 };
 
+export const comparisonLabels = {
+  ko: { beforeLabel: '개선 전', afterLabel: '개선 후' },
+  en: { beforeLabel: 'Before', afterLabel: 'After' },
+} as const;
+
 export type CompareConfig = {
+  language: keyof typeof comparisonLabels;
   layout: 'side' | 'stack';
   beforeLabel: string;
   afterLabel: string;
@@ -128,6 +134,7 @@ export const initialState: StudioState = {
   activeSlideIndex: 0,
   showSlideNumber: true,
   compare: {
+    language: 'ko',
     layout: 'side',
     beforeLabel: '개선 전 · 수기 엑셀',
     afterLabel: '개선 후 · 자동 처리',
@@ -259,8 +266,15 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
       };
     case 'setShowSlideNumber':
       return { ...state, showSlideNumber: action.show };
-    case 'compare':
-      return { ...state, compare: { ...state.compare, ...action.patch } };
+    case 'compare': {
+      const previousLabels = comparisonLabels[state.compare.language];
+      const nextLabels = action.patch.language && comparisonLabels[action.patch.language];
+      const beforeLabel = nextLabels && (state.compare.beforeLabel === previousLabels.beforeLabel || state.compare.beforeLabel === initialState.compare.beforeLabel)
+        ? nextLabels.beforeLabel : state.compare.beforeLabel;
+      const afterLabel = nextLabels && (state.compare.afterLabel === previousLabels.afterLabel || state.compare.afterLabel === initialState.compare.afterLabel)
+        ? nextLabels.afterLabel : state.compare.afterLabel;
+      return { ...state, compare: { ...state.compare, beforeLabel, afterLabel, ...action.patch } };
+    }
     case 'background':
       return { ...state, background: { ...state.background, ...action.patch } };
     case 'frame':
