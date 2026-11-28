@@ -34,7 +34,13 @@ export const comparisonLabels = {
   en: { beforeLabel: 'Before', afterLabel: 'After' },
 } as const;
 
+export type CompareImagePosition = { zoom: number; x: number; y: number };
+
+export const defaultCompareImagePosition: CompareImagePosition = { zoom: 100, x: 0, y: 0 };
+
 export type CompareConfig = {
+  beforePosition: CompareImagePosition;
+  afterPosition: CompareImagePosition;
   language: keyof typeof comparisonLabels;
   layout: 'side' | 'stack';
   beforeLabel: string;
@@ -139,6 +145,8 @@ export const initialState: StudioState = {
     beforeLabel: '개선 전 · 수기 엑셀',
     afterLabel: '개선 후 · 자동 처리',
     showArrow: true,
+    beforePosition: defaultCompareImagePosition,
+    afterPosition: defaultCompareImagePosition,
   },
   background: { kind: 'recommended', colors: ['#f9e0c5', '#f0b9a0', '#d77d72'], angle: 135, overlay: 0.14, recommendation: 0 },
   frame: { kind: 'browser', tone: 'light', radius: 24, url: 'sellerboard.kr/dashboard', fit: 'contain' },
