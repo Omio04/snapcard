@@ -1,6 +1,7 @@
 import { renderCard, type SampleImages } from '../render/renderCard';
 import type { StudioImage, StudioState } from '../state';
 import { buildZipBlob } from './zip';
+import { missingOutputSlots } from '../editor-flow';
 
 type ExportImages = {
   image: StudioImage | null;
@@ -31,6 +32,9 @@ async function renderToPngBlob(
   images: ExportImages,
   slideIndex?: number,
 ): Promise<Blob> {
+  if (missingOutputSlots({ ...state, activeSlideIndex: slideIndex ?? state.activeSlideIndex }, { samples, ...images }, true).length) {
+    throw new Error('내보내기 전에 필요한 이미지를 채워 주세요.');
+  }
   const canvas = document.createElement('canvas');
   renderCard(canvas, state, {
     scale: 1,
@@ -77,6 +81,10 @@ export async function saveSlidesZip(
   samples: SampleImages,
   images: ExportImages,
 ) {
+  if (state.mode !== 'slides' || state.slides.length < 2 || state.slides.length > 4) {
+    throw new Error('카드뉴스 2~4장을 만든 뒤 ZIP으로 저장해 주세요.');
+  }
+  if (missingOutputSlots(state, { samples, ...images }).length) throw new Error('내보내기 전에 필요한 이미지를 채워 주세요.');
   const entries = [];
   for (let i = 0; i < state.slides.length; i++) {
     const blob = await renderToPngBlob(state, samples, images, i);

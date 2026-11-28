@@ -21,16 +21,16 @@ export function ExportBar({
   exportCount: number;
   onSavePng: () => void;
   onSaveZip: () => void;
-  onOpenFeedback: () => void;
+  onOpenFeedback?: () => void;
 }) {
   return (
     <div className="topbar-actions">
       <span className="export-counter" title="이 브라우저에서 내보내기를 시작한 횟수">
         저장 {exportCount.toLocaleString()}회
       </span>
-      <button type="button" className="secondary-button feedback-trigger" onClick={onOpenFeedback}>
+      {onOpenFeedback && <button type="button" className="secondary-button feedback-trigger" onClick={onOpenFeedback}>
         비공개 피드백
-      </button>
+      </button>}
       <button className="secondary-button" type="button" disabled={!singleReady || saving} onClick={onCopy}>이미지 복사</button>
       {mode === 'slides' ? (
         <>

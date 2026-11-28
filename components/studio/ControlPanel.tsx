@@ -22,7 +22,7 @@ export function ControlPanel({ state, dispatch, recommendations, backdropName, o
   backdropName?: string; onBackdrop: (file: File) => void; guides: boolean; onGuides: (value: boolean) => void;
 }) {
   const [active, setActive] = useState<typeof tabs[number][0]>('copy');
-  const { background, frame, effect, copy, compare } = state;
+  const { background, frame, effect, copy } = state;
   const activeSlide = state.slides[state.activeSlideIndex];
   const isSlides = state.mode === 'slides' && Boolean(activeSlide);
 
@@ -168,56 +168,6 @@ export function ControlPanel({ state, dispatch, recommendations, backdropName, o
             {isSlides && (
               <div className="slide-editing-banner">
                 현재 <strong>슬라이드 {state.activeSlideIndex + 1}</strong>의 문구를 편집 중이에요
-              </div>
-            )}
-
-            {state.mode === 'compare' && (
-              <div className="compare-controls">
-                <div className="two-fields">
-                  <label>
-                    비교 배치
-                    <select
-                      value={compare.layout}
-                      onChange={(e) => dispatch({ type: 'compare', patch: { layout: e.target.value as 'side' | 'stack' } })}
-                    >
-                      <option value="side">좌우 나란히</option>
-                      <option value="stack">상하 세로</option>
-                    </select>
-                  </label>
-                  <label className="check-control" style={{ alignSelf: 'end' }}>
-                    <input
-                      type="checkbox"
-                      checked={compare.showArrow}
-                      onChange={(e) => dispatch({ type: 'compare', patch: { showArrow: e.target.checked } })}
-                    />
-                    화살표 표시
-                  </label>
-                </div>
-                <label>
-                  기본 라벨 언어
-                  <select value={compare.language} onChange={e => dispatch({ type: 'compare', patch: { language: e.target.value === 'en' ? 'en' : 'ko' } })}>
-                    <option value="ko">한국어</option>
-                    <option value="en">English</option>
-                  </select>
-                </label>
-                <div className="two-fields">
-                  <label>
-                    개선 전 라벨
-                    <input
-                      value={compare.beforeLabel}
-                      maxLength={24}
-                      onChange={(e) => dispatch({ type: 'compare', patch: { beforeLabel: e.target.value } })}
-                    />
-                  </label>
-                  <label>
-                    개선 후 라벨
-                    <input
-                      value={compare.afterLabel}
-                      maxLength={24}
-                      onChange={(e) => dispatch({ type: 'compare', patch: { afterLabel: e.target.value } })}
-                    />
-                  </label>
-                </div>
               </div>
             )}
 

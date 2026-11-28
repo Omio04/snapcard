@@ -37,6 +37,7 @@ const FEEDBACK_KEY = 'snapcard_private_feedback_log_v1';
 // Set NEXT_PUBLIC_ANALYTICS_ENDPOINT / NEXT_PUBLIC_FEEDBACK_ENDPOINT in .env.local (e.g. Formspree, Cloudflare Worker, or Webhook).
 const ANALYTICS_ENDPOINT = process.env.NEXT_PUBLIC_ANALYTICS_ENDPOINT || '';
 const FEEDBACK_ENDPOINT = process.env.NEXT_PUBLIC_FEEDBACK_ENDPOINT || '';
+export const canReceiveFeedback = Boolean(FEEDBACK_ENDPOINT);
 
 const defaultStats: LocalStats = {
   totalExports: 0,

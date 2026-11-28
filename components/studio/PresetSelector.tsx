@@ -38,7 +38,7 @@ export function PresetSelector({
           });
           const labelDim =
             preset.id === 'detail' && state.mode === 'single' && state.detailLayout === 'auto'
-              ? `${dims.width} × 자동(~${dims.height}) px`
+              ? `${dims.width}px 폭 · 높이 자동`
               : `${dims.width} × ${dims.height} px`;
           return (
             <button
@@ -161,7 +161,7 @@ export function PresetSelector({
                     }
                   />
                   <label className="section-file">
-                    <span>{sectionImageNames[sec.id] || (state.personal ? '예제 남음 · 스크린샷 선택' : '이 섹션 스크린샷 바꾸기')}</span>
+                    <span>{sectionImageNames[sec.id] || (state.personal ? '이미지 필요 · 스크린샷 선택' : '이 섹션 스크린샷 바꾸기')}</span>
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif"

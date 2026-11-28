@@ -253,8 +253,9 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
     }
     case 'removeSlide': {
       if (state.slides.length <= 2) return state;
+      if (action.index < 0 || action.index >= state.slides.length) return state;
       const slides = state.slides.filter((_, idx) => idx !== action.index);
-      const activeSlideIndex = Math.min(state.activeSlideIndex, slides.length - 1);
+      const activeSlideIndex = Math.min(state.activeSlideIndex - Number(action.index < state.activeSlideIndex), slides.length - 1);
       return { ...state, slides, activeSlideIndex };
     }
     case 'updateActiveSlide':

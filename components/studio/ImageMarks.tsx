@@ -10,6 +10,9 @@ export function ImageMarks({ image, onSave, onClose }: {
   const start = useRef<Point | null>(null);
   const [kind, setKind] = useState<'mosaic' | 'cover' | 'outline'>('cover');
   const [changed, setChanged] = useState(false);
+  const [drag, setDrag] = useState<{ from: Point; to: Point } | null>(null);
+  const [applying, setApplying] = useState(false);
+  const [error, setError] = useState(false);
   useEffect(() => {
     canvas.current?.getContext('2d')?.drawImage(image.source, 0, 0, image.width, image.height);
   }, [image]);
@@ -25,6 +28,7 @@ export function ImageMarks({ image, onSave, onClose }: {
   function finish(event: PointerEvent<HTMLCanvasElement>) {
     const begin = start.current;
     start.current = null;
+    setDrag(null);
     const ctx = event.currentTarget.getContext('2d');
     if (!begin || !ctx) return;
     const end = point(event);
@@ -58,12 +62,35 @@ export function ImageMarks({ image, onSave, onClose }: {
       <option value="cover">불투명 가리기</option><option value="mosaic">모자이크</option><option value="outline">강조 박스</option>
     </select></label>
     <p>이미지에서 영역을 드래그하세요. 개인정보에는 불투명 가리기를 사용하세요.</p>
-    <canvas ref={canvas} width={image.width} height={image.height} aria-label="드래그할 원본 이미지"
-      onPointerDown={event => { start.current = point(event); event.currentTarget.setPointerCapture(event.pointerId); }}
-      onPointerCancel={() => { start.current = null; }} onPointerUp={finish} />
-    <button type="button" disabled={!changed} onClick={() => canvas.current?.toBlob(blob => {
-      if (blob) onSave(new File([blob], image.name.replace(/\.[^.]+$/, '') + '-edited.png', { type: 'image/png' }));
-    }, 'image/png')}>이미지에 적용</button>
-    <button type="button" onClick={onClose}>취소</button>
+    <div className="mark-surface">
+      <canvas ref={canvas} width={image.width} height={image.height} aria-label="드래그할 원본 이미지"
+        onPointerDown={event => {
+          if (applying || !event.isPrimary || event.button !== 0) return;
+          const from = point(event);
+          start.current = from;
+          setDrag({ from, to: from });
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={event => { if (start.current && event.isPrimary) setDrag({ from: start.current, to: point(event) }); }}
+        onPointerCancel={() => { start.current = null; setDrag(null); }} onPointerUp={event => { if (event.isPrimary) finish(event); }} />
+      {drag && <div className="mark-selection" aria-hidden="true" style={{
+        left: Math.min(drag.from.x, drag.to.x) / image.width * 100 + '%',
+        top: Math.min(drag.from.y, drag.to.y) / image.height * 100 + '%',
+        width: Math.abs(drag.from.x - drag.to.x) / image.width * 100 + '%',
+        height: Math.abs(drag.from.y - drag.to.y) / image.height * 100 + '%',
+      }} />}
+    </div>
+    {error && <p role="alert">편집한 이미지를 만들지 못했어요. 다시 시도해 주세요.</p>}
+    <button type="button" disabled={!changed || applying} onClick={() => {
+      if (!canvas.current) return;
+      setApplying(true);
+      setError(false);
+      canvas.current.toBlob(blob => {
+        setApplying(false);
+        if (blob) onSave(new File([blob], image.name.replace(/\.[^.]+$/, '') + '-edited.png', { type: 'image/png' }));
+        else setError(true);
+      }, 'image/png');
+    }}>이미지에 적용</button>
+    <button type="button" disabled={applying} onClick={onClose}>취소</button>
   </section>;
 }

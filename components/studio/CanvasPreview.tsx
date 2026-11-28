@@ -41,6 +41,7 @@ export function CanvasPreview({
   const [displayWidth, setDisplayWidth] = useState(0);
   useEffect(() => {
     if (!canvas.current) return;
+    if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => setDisplayWidth(entry.contentRect.width));
     observer.observe(canvas.current);
     return () => observer.disconnect();
@@ -100,7 +101,7 @@ export function CanvasPreview({
                 onClick={() => onSelectSlide(idx)}
               >
                 <span className="slide-num">{idx + 1}</span>
-                <span className="slide-label">{slide.badge || `슬라이드 ${idx + 1}`}{state.personal && !slideImages[slide.id] ? ' · 예제 남음' : ''}</span>
+                <span className="slide-label">{slide.badge || `슬라이드 ${idx + 1}`}{state.personal && !slideImages[slide.id] ? ' · 이미지 필요' : ''}</span>
               </button>
               {state.slides.length > 2 && (
                 <button

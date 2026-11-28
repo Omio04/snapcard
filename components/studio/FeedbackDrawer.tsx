@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { submitPrivateFeedback, type FeedbackPayload } from '../../lib/analytics';
 
 const CATEGORIES: FeedbackPayload['category'][] = [
@@ -26,6 +26,36 @@ export function FeedbackDrawer({
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
+
+  const panel = useRef<HTMLDivElement>(null);
+  const latestClose = useRef(onClose);
+  latestClose.current = onClose;
+  useEffect(() => {
+    if (!open || !panel.current) return;
+    const previous = document.activeElement;
+    const root = panel.current;
+    root.focus();
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        latestClose.current();
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = [...root.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href]')];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (first && last && (active === root || !root.contains(active) || (event.shiftKey ? active === first : active === last))) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -61,8 +91,8 @@ export function FeedbackDrawer({
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="feedback-title" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" onClick={onClose}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div>
             <h2 id="feedback-title">비공개 문의함 · 피드백</h2>
@@ -72,7 +102,7 @@ export function FeedbackDrawer({
         </div>
 
         {done ? (
-          <div className="feedback-done">
+          <div className="feedback-done" role="status">
             <strong>피드백이 비공개로 접수되었습니다.</strong>
             <p>남겨주신 의견을 바탕으로 다음 업데이트에 바로 반영할게요.</p>
             <button
@@ -139,7 +169,7 @@ export function FeedbackDrawer({
               />
             </label>
 
-            {error && <p className="feedback-error">{error}</p>}
+            {error && <p className="feedback-error" role="alert">{error}</p>}
 
             <div className="modal-actions">
               <button type="button" className="secondary-button" onClick={onClose}>취소</button>

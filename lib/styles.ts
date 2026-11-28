@@ -11,7 +11,7 @@ export function exportStyle(state: StudioState) {
   const url = new URL(location.pathname, location.origin);
   url.search = new URLSearchParams({
     colors, preset: state.presetId, frame: state.frame.kind, fit: state.frame.fit,
-    background: state.background.kind, angle: String(state.background.angle),
+    background: state.background.kind === 'image' || state.background.kind === 'recommended' ? 'mesh' : state.background.kind, angle: String(state.background.angle),
     autoColor: state.copy.autoColor ? '1' : '0', ink: state.copy.color, accent: state.copy.accent,
     size: String(state.copy.size), watermark: state.watermark ? '1' : '0',
   }).toString();

@@ -37,19 +37,26 @@ function toStudioImage(img: HTMLImageElement | null, name = ''): StudioImage | n
   return { source: img, width: img.naturalWidth, height: img.naturalHeight, name };
 }
 
-export function resolveSample(samples: SampleImages, key: 'dashboard' | 'before' | 'after'): StudioImage | null {
-  return toStudioImage(samples[key] ?? samples.dashboard, key);
+export function resolveSample(samples: SampleImages, key: keyof SampleImages): StudioImage | null {
+  return toStudioImage(samples[key], key);
+}
+
+export function primaryCardImage(state: StudioState, options: Pick<RenderOptions, 'samples' | 'image' | 'beforeImage' | 'afterImage' | 'sectionImages' | 'slideImages' | 'slideIndex'>) {
+  const sample = (key: keyof SampleImages) => state.personal ? null : resolveSample(options.samples, key);
+  if (state.mode === 'slides') {
+    const slide = state.slides[options.slideIndex ?? state.activeSlideIndex];
+    return slide ? options.slideImages?.[slide.id] ?? sample(slide.sampleKey) : null;
+  }
+  if (state.mode === 'compare') return options.afterImage ?? options.beforeImage ?? sample('after') ?? sample('before');
+  if (state.presetId === 'detail' && state.detailLayout === 'multi') {
+    const section = state.detailSections[0];
+    return section ? options.sectionImages?.[section.id] ?? sample(section.sampleKey) : null;
+  }
+  return options.image ?? sample('dashboard');
 }
 
 export function getResolvedDimensions(state: StudioState, options: Pick<RenderOptions, 'samples' | 'image' | 'slideImages' | 'slideIndex'>) {
-  let activeImage: StudioImage | null = options.image ?? resolveSample(options.samples, 'dashboard');
-  if (state.mode === 'slides') {
-    const idx = options.slideIndex ?? state.activeSlideIndex;
-    const slide = state.slides[idx] ?? state.slides[0];
-    if (slide) {
-      activeImage = options.slideImages?.[slide.id] ?? resolveSample(options.samples, slide.sampleKey);
-    }
-  }
+  const activeImage = primaryCardImage(state, options);
   const imageAspect = activeImage ? activeImage.width / activeImage.height : 1.6;
   return getDimensions(state.presetId, state.detailWidth, {
     detailLayout: state.detailLayout,
@@ -152,12 +159,10 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
   const activeSlideIdx = options.slideIndex ?? state.activeSlideIndex;
   const activeSlide = state.slides[activeSlideIdx] ?? state.slides[0];
 
-  const primaryImage =
-    state.mode === 'slides' && activeSlide
-      ? options.slideImages?.[activeSlide.id] ?? resolveSample(options.samples, activeSlide.sampleKey)
-      : options.image ?? resolveSample(options.samples, 'dashboard');
-
-  const recommendations = options.slideIndex !== undefined ? recommendColors(primaryImage) : options.recommendations ?? recommendColors(primaryImage);
+  const primaryImage = primaryCardImage(state, options);
+  const sample = (key: keyof SampleImages) => state.personal ? null : resolveSample(options.samples, key);
+  const recommendations = state.mode === 'slides' && options.slideIndex !== undefined
+    ? recommendColors(primaryImage) : options.recommendations ?? recommendColors(primaryImage);
   drawBackground(
     context,
     width,
@@ -241,7 +246,7 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
       }
       context.restore();
 
-      const secImg = options.sectionImages?.[sec.id] ?? resolveSample(options.samples, sec.sampleKey);
+      const secImg = options.sectionImages?.[sec.id] ?? sample(sec.sampleKey);
       const frameSlotTop = secTop + textBlockH + width * 0.016;
       const frameSlotH = Math.max(80, secTop + perSectionH - frameSlotTop);
       drawFramedImage(
@@ -261,8 +266,8 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
   } else if (state.mode === 'compare') {
     const hasHeadline = text.height > 0;
     const entries = [
-      { image: options.beforeImage ?? resolveSample(options.samples, 'before'), label: state.compare.beforeLabel, color: 'rgba(37, 32, 29, 0.88)' },
-      { image: options.afterImage ?? resolveSample(options.samples, 'after'), label: state.compare.afterLabel, color: '#a83f2b' },
+      { image: options.beforeImage ?? sample('before'), label: state.compare.beforeLabel, color: 'rgba(37, 32, 29, 0.88)' },
+      { image: options.afterImage ?? sample('after'), label: state.compare.afterLabel, color: '#a83f2b' },
     ];
     const stacked = state.compare.layout === 'stack';
     const labelSize = Math.max(14, width * 0.027);
