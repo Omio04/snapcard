@@ -1,7 +1,7 @@
 import { systemCardFont } from '../card-font';
 import { recommendColors } from '../colors/extract';
 import { getDimensions } from '../presets';
-import type { StudioImage, StudioState } from '../state';
+import type { CompareImagePosition, StudioImage, StudioState } from '../state';
 import { drawBackground } from './background';
 import { drawProgressiveBlur } from './blur';
 import { inkOn, planCopy } from './copy';
@@ -126,8 +126,9 @@ function drawFramedImage(
   scale: number,
   canvasWidth: number,
   rotation: number,
+  comparison?: { size: ReturnType<typeof getFrameSize>; position: CompareImagePosition },
 ) {
-  const { width: frameWidth, height: frameHeight } = getFrameSize(state.frame.kind, image, maxW, maxH, rotation);
+  const { width: frameWidth, height: frameHeight } = comparison?.size ?? getFrameSize(state.frame.kind, image, maxW, maxH, rotation);
   const radius = state.frame.radius * canvasWidth / 1080;
   const frame = {
     x: cx - frameWidth / 2,
@@ -139,7 +140,7 @@ function drawFramedImage(
   context.save();
   context.translate(cx, cy);
   context.rotate(rotation);
-  drawFrame(context, frameWidth, frameHeight, state.frame, radius, image, fontFamily);
+  drawFrame(context, frameWidth, frameHeight, state.frame, radius, image, fontFamily, comparison?.position);
   context.restore();
   return frame;
 }
@@ -266,8 +267,8 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
   } else if (state.mode === 'compare') {
     const hasHeadline = text.height > 0;
     const entries = [
-      { image: options.beforeImage ?? sample('before'), label: state.compare.beforeLabel, color: 'rgba(37, 32, 29, 0.88)' },
-      { image: options.afterImage ?? sample('after'), label: state.compare.afterLabel, color: '#a83f2b' },
+      { image: options.beforeImage ?? sample('before'), position: state.compare.beforePosition, label: state.compare.beforeLabel, color: 'rgba(37, 32, 29, 0.88)' },
+      { image: options.afterImage ?? sample('after'), position: state.compare.afterPosition, label: state.compare.afterLabel, color: '#a83f2b' },
     ];
     const stacked = state.compare.layout === 'stack';
     const labelSize = Math.max(14, width * 0.027);
@@ -282,26 +283,25 @@ export function renderCard(canvas: HTMLCanvasElement, state: StudioState, option
     const maxFrameHeight = Math.max(1, stacked
       ? (maxContentHeight - pairGap) / 2 - labelSpace
       : maxContentHeight - labelSpace);
-    const frames = entries.map(({ image }) => getFrameSize(state.frame.kind, image, columnWidth, maxFrameHeight, 0));
-    const pairHeight = stacked
-      ? frames[0].height + frames[1].height + 2 * labelSpace + pairGap
-      : Math.max(frames[0].height, frames[1].height) + labelSpace;
+    const referenceImage = entries[0].image ?? entries[1].image;
+    const frame = getFrameSize(state.frame.kind, referenceImage, columnWidth, maxFrameHeight, 0);
+    const slotHeight = frame.height + labelSpace;
+    const pairHeight = stacked ? 2 * slotHeight + pairGap : slotHeight;
     const groupY = (height - pairHeight - text.height - captionGap) / 2;
     const pairY = groupY + (copyTop ? text.height + captionGap : 0);
 
     for (const [index, entry] of entries.entries()) {
-      const frame = frames[index];
       const x = stacked ? width / 2 : inset + columnWidth / 2 + index * (columnWidth + pairGap);
-      const top = stacked ? pairY + (index ? frames[0].height + labelSpace + pairGap : 0) : pairY;
-      drawFramedImage(context, x, top + labelSpace + frame.height / 2, frame.width, frame.height,
-        state, entry.image, fontFamily, scale, width, 0);
+      const top = stacked ? pairY + index * (slotHeight + pairGap) : pairY;
+      drawFramedImage(context, x, top + labelSpace + frame.height / 2, columnWidth, maxFrameHeight,
+        state, entry.image, fontFamily, scale, width, 0, { size: frame, position: entry.position });
       drawPillTag(context, entry.label, x, top, labelSize, fontFamily, entry.color, '#fff', columnWidth);
     }
 
     if (state.compare.showArrow) {
       const y = stacked
-        ? pairY + labelSpace + frames[0].height + pairGap / 2
-        : pairY + labelSpace + (pairHeight - labelSpace) / 2;
+        ? pairY + slotHeight + pairGap / 2
+        : pairY + labelSpace + frame.height / 2;
       context.save();
       context.fillStyle = '#fffdfa';
       context.beginPath();

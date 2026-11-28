@@ -1,5 +1,4 @@
-import type { StudioImage, StudioState } from '../state';
-import { drawCover } from './background';
+import type { CompareImagePosition, StudioImage, StudioState } from '../state';
 
 export type Box = { x: number; y: number; width: number; height: number };
 
@@ -12,6 +11,7 @@ export function roundedBox(x: number, y: number, width: number, height: number, 
 export function drawFrame(
   context: CanvasRenderingContext2D, width: number, height: number,
   frame: StudioState['frame'], radius: number, image: StudioImage | null, fontFamily: string,
+  position?: CompareImagePosition,
 ) {
   const x = -width/2, y = -height/2;
   const dark = frame.tone === 'dark';
@@ -32,13 +32,13 @@ export function drawFrame(
     const top = y + bar + edge;
     const sw = width - edge * 2;
     const sh = height - bar - edge * 2;
-    if (frame.fit === 'cover') drawCover(context, image, left, top, sw, sh);
-    else {
-      const factor = Math.min(sw / image.width, sh / image.height);
-      const w = image.width * factor;
-      const h = image.height * factor;
-      context.drawImage(image.source, left + (sw - w) / 2, top + (sh - h) / 2, w, h);
-    }
+    const fit = frame.fit === 'cover' ? Math.max : Math.min;
+    const factor = fit(sw / image.width, sh / image.height) * (position?.zoom ?? 100) / 100;
+    const w = image.width * factor;
+    const h = image.height * factor;
+    const offsetX = sw * (position?.x ?? 0) / 100;
+    const offsetY = sh * (position?.y ?? 0) / 100;
+    context.drawImage(image.source, left + (sw - w) / 2 + offsetX, top + (sh - h) / 2 + offsetY, w, h);
   }
   context.restore();
 
